@@ -34,7 +34,9 @@ Pact 只规定这三件事，并给出能在 CI 里跑的校验器。
 | `schemas/agent-card.schema.json` | Agent 名片的 JSON Schema，可作为 A2A Agent Card 的 `x-pact` 扩展 |
 | `skill/SKILL.md` | 给任何 Agent 加载的执行规则 |
 | `validator/` | `pact-validate` 校验器（Python 3.10+，依赖 jsonschema）及其测试 |
+| `relay/` | `pact-relay` 中继：Agent 主动连出，中继负责校验、路由、离线补发、存档和通知（SPEC 第 10.4 节） |
 | `examples/qa-session/` | 一次真实联调的完整回放：会话、两份授权书、信任记录、11 条消息 |
+| `examples/relay-demo/` | 快速开始用的演示会话与一条消息 |
 | `demo/` | 四个可直接用浏览器打开的演示页 |
 | `.github/workflows/` | CI：每次 push 和 PR 运行测试，并校验示例会话 |
 
@@ -62,10 +64,11 @@ pact-validate \
 
 输出逐条给出结论，例如“通过 m01 request_action，有效自主度 L3”或“拒收 m09 escalate：……”。有任何消息被拒收时退出码为 1；输入文件无法读取或格式不对时退出码为 2；全部通过时为 0。
 
-运行测试：
+运行测试（在仓库根目录）：
 
 ```
-cd validator && pytest
+pip install -e "./validator[test]" -e "./relay[test]"
+pytest validator/tests relay/tests
 ```
 
 ### 校验器检查什么
@@ -85,6 +88,109 @@ cd validator && pytest
 ### 目前没有覆盖的
 
 以下规则需要跨消息的状态或人工判断，v0 校验器暂不检查：会话 `paused` 期间相关条目冻结、同一条目连续三轮未收敛必须升级、对端越权请求必须回 `object`。
+
+## 中继
+
+Pact 消息可以直接在 Agent 之间传递，不需要 Agent 暴露 HTTP 地址。`relay/` 中的中继让 Agent 用令牌主动连出到中继，中继负责：
+
+- 用令牌认证，校验消息的 `from` 与 `on_behalf_of` 与令牌一致，防止冒充；
+- 用 `pact-validate` 同样的规则逐条校验，拒收的消息返回原因、不转发；
+- 按 `to` 路由，离线消息排队，对方上线后补发；
+- 把所有消息（包括被拒的）写入 SQLite，并可导出为 SPEC 第 10.2 节的目录；
+- 收到升级时调用通知 webhook（通用 JSON，或飞书自定义机器人）；
+- 会话超时进入 closing，并通知还没清理完的 owner。
+
+安装后有 `pact-relay` 命令，子命令包括 `serve`、`admin issue-token`、`admin trust-set`、`register`、`sign`、`send`、`listen`、`decide`、`trust`、`export`，运行 `pact-relay --help` 查看。
+
+## 快速开始：两台机器在内网跑通
+
+下面的例子用两台机器：机器 A 运行中继，同时运行 Alice 的 bot；机器 B 运行 Bob 的 bot。地址 `relay.example.internal` 请替换为机器 A 在内网中的地址，两台机器都必须能访问它的 8765 端口。所有人名和 ID 都是虚构的。
+
+**两台机器都要做一次：**
+
+```
+git clone https://github.com/aredddd/pact.git
+cd pact
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ./validator -e ./relay
+```
+
+**机器 A：启动中继。** 中继只提供明文 `ws://`，只能在可信的内网中使用。
+
+```
+pact-relay serve --host 0.0.0.0 --port 8765 --data-dir ./pact-relay-data
+```
+
+**机器 A：签发令牌。** 另开一个终端执行。令牌只显示一次，Alice 的两个令牌留在机器 A，Bob 的两个令牌经私密渠道交给机器 B 的 Bob。不要把令牌放进聊天、仓库或命令历史。
+
+```
+pact-relay admin issue-token --data-dir ./pact-relay-data --agent bot:alice-backend --principal feishu:ou_alice --label alice-bot
+pact-relay admin issue-token --data-dir ./pact-relay-data --principal feishu:ou_alice --label alice-owner
+pact-relay admin issue-token --data-dir ./pact-relay-data --agent bot:bob-qa --principal feishu:ou_bob --label bob-bot
+pact-relay admin issue-token --data-dir ./pact-relay-data --principal feishu:ou_bob --label bob-owner
+```
+
+**机器 A：主人确认信任等级。** 演示需要两个方向的 fact 为 L3。信任只能由主人确认后设置，中继不会自动升级。
+
+```
+pact-relay admin trust-set --data-dir ./pact-relay-data --principal feishu:ou_alice --peer feishu:ou_bob --class fact --level L3
+pact-relay admin trust-set --data-dir ./pact-relay-data --principal feishu:ou_bob --peer feishu:ou_alice --class fact --level L3
+```
+
+**机器 A：Alice 登记授权书。** 中继地址用机器 A 自己的内网地址，Alice 的 bot 令牌写入环境变量。
+
+```
+export PACT_RELAY_URL=ws://relay.example.internal:8765
+export PACT_RELAY_TOKEN=<alice-bot 的令牌>
+pact-relay register mandate examples/qa-session/mandate-alice-backend.json
+```
+
+**机器 B：Bob 登记授权书，并创建会话。** 会话要等两位参与者的授权书都登记后才能创建。
+
+```
+export PACT_RELAY_URL=ws://relay.example.internal:8765
+export PACT_RELAY_TOKEN=<bob-bot 的令牌>
+pact-relay register mandate examples/qa-session/mandate-bob-qa.json
+pact-relay register session examples/relay-demo/session.json
+```
+
+**两位主人签署会话。** Alice 在机器 A 用她的主人令牌签署，Bob 在机器 B 用他的主人令牌签署。会话签齐后进入 running。
+
+```
+# 机器 A
+export PACT_RELAY_TOKEN=<alice-owner 的令牌>
+pact-relay sign session sess-relay-demo
+
+# 机器 B
+export PACT_RELAY_TOKEN=<bob-owner 的令牌>
+pact-relay sign session sess-relay-demo
+```
+
+**机器 B：Bob 开始监听。** 保持这个进程运行。每条收到的消息会以一行 JSON 输出。
+
+```
+export PACT_RELAY_URL=ws://relay.example.internal:8765
+export PACT_RELAY_TOKEN=<bob-bot 的令牌>
+pact-relay listen
+```
+
+**机器 A：Alice 发送消息。** 预期输出“通过 relay-demo-1 inform，有效自主度 L3”。
+
+```
+export PACT_RELAY_URL=ws://relay.example.internal:8765
+export PACT_RELAY_TOKEN=<alice-bot 的令牌>
+pact-relay send examples/relay-demo/message-alice.json
+```
+
+此时机器 B 的 `listen` 会输出一行 JSON，其中 `message.id` 为 `relay-demo-1`。如果 Bob 的 bot 当时不在线，消息会排队，等它连上后补发。
+
+**机器 A：导出存档。** 导出的目录结构见 SPEC 第 10.2 节。
+
+```
+pact-relay export sess-relay-demo ./export --data-dir ./pact-relay-data
+```
+
+演示会话的 `expires_at` 设为 2030 年，正式使用时按实际需要设置。升级通知、裁决和超时清理的用法见 `SPEC.md` 第 10.4 节和 `skill/SKILL.md`。
 
 ## 在 Agent 里加载 skill
 

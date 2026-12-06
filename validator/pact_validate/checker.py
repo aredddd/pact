@@ -250,6 +250,7 @@ class Checker:
             and "action" in msg
             and expires
             and parse_time(msg["created_at"]) > parse_time(expires)
+            and not is_pending_rollback(self.session, msg)
         ):
             v.reject("会话已超过时限，不得再执行动作，临时改动应已回滚")
 
@@ -411,6 +412,21 @@ class Checker:
 def _describe_schema_error(error: jsonschema.ValidationError) -> str:
     location = "/".join(str(p) for p in error.path) or "根对象"
     return f"{location}: {error.message}"
+
+
+def is_pending_rollback(session: dict[str, Any], msg: dict[str, Any]) -> bool:
+    """超时后仍允许的回滚：owner 对未完成的 cleanup 条目发出其 undo 动作（SPEC 第 6 节）。"""
+    if msg.get("type") != "action_done":
+        return False
+    action = msg.get("action", {})
+    cleanup_id = action.get("params", {}).get("cleanup_id")
+    return any(
+        item["id"] == cleanup_id
+        and not item.get("done")
+        and item["owner"] == msg["from"]
+        and item["undo"] == action.get("name")
+        for item in session.get("cleanup", [])
+    )
 
 
 def _mandate_within_limit(mandate: dict[str, Any]) -> bool:

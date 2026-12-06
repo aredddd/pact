@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pact-relay"
+version = "0.1.0"
+description = "Pact 中继：Agent 主动连出、中继负责校验、路由、存档和通知人（SPEC.md 第 10.4 节）"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = ["websockets>=13", "pact-validate"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+pact-relay = "pact_relay.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pact_relay*"]

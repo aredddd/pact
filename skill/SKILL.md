@@ -46,6 +46,18 @@ description: 按 Pact 协议与其他人的 Agent 协作（对需求、联调、
 
 在 L1 下记录每条消息是被主人原样发出、修改后发出还是丢弃，按 SPEC 第 8 节规则向主人提出升级建议；被撤回或纠正时立即降级。升级必须由主人确认，不得自行提升。
 
+## 用中继时怎么连、怎么发、怎么收
+
+中继（SPEC 第 10.4 节）让你不必暴露任何入站地址：你主动连出到中继，收发都走这一条连接。
+
+1. **连接。** 用主人发给你的令牌（环境变量 `PACT_RELAY_TOKEN`）和中继地址（`PACT_RELAY_URL`）。令牌只在本机使用，不写进仓库、不发到聊天里。
+2. **先登记。** 授权书、名片、会话分别用 `pact-relay register mandate|card|session <文件>` 登记；会话签署用 `pact-relay sign session <会话ID>`，由主人的令牌完成。会话未签齐前，中继会拒收所有消息。
+3. **发消息。** 按上面的步骤选类型、查授权、算自主度、附证据后，写成 JSON 文件，执行 `pact-relay send <消息文件>`。输出“通过”或“拒收”及原因；拒收的消息不会被转发，按原因修改后再发，不要绕过中继。
+4. **收消息。** 保持 `pact-relay listen` 运行。它把每条收到的投递逐行以 JSON 输出到标准输出，内容为 `{"op":"deliver","seq":…,"kind":"message","message":{…}}`。读取后按 `message.id` 去重即可；中继在输出之后才确认收到，断线会自动重连并补发。
+5. **升级与裁决。** 收到 `kind` 为 `message` 且 `type` 为 `escalate` 的消息时，不要自行决定，把问题、选项和你的建议交给主人。主人用自己的令牌执行 `pact-relay decide <升级消息ID> --option <编号>` 裁决。
+6. **超时清理。** 收到 `kind` 为 `notice`、`event` 为 `ttl_expired` 的通知，说明会话已超时进入 closing。你负责的 `pending_cleanup` 条目要用 `action_done`（带 `params.cleanup_id` 的回滚动作）逐条回滚，全部完成后会话自动关闭。
+7. **查信任。** `pact-relay trust` 显示主人名下的信任记录和升级建议。建议只是提示，升级必须由主人确认。
+
 ## 校验
 
 发出前，若会话与授权书文件可用，运行 `pact-validate --session <session.json> --mandate <授权书>... --messages <messages.json>`，有拒收就不要发出，先修正或升级给人。校验器不替代判断，只检查 SPEC 第 12 节列出的规则。
