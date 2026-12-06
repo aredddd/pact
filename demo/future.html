@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pact 未来原型</title>
+<style>
+/* VOICE work: product prototypes shown to colleagues
+   IDEA one protocol, three eras: the same message slides from human-relayed to bot-direct
+   PICTURE an autonomy track L0-L3 with the three eras placed on it, then six device-framed prototypes
+   COLOUR white, black ink, concrete planes, safety yellow only where a human acts
+   TYPE system sans (PingFang) bold display + regular text
+   LAYOUT title + track on top; prototypes as two-up rows (screen + explanation), stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ededea);--mute:light-dark(#5c5c58,#a3a39e);--plane:light-dark(#d8d8d4,#2c2c2a);--soft:light-dark(#f1f1ee,#232321);--line:light-dark(#c4c4bf,#3d3d3a);--hi:#ffe600;--ok:#2f9e44;--no:#d9363e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.grey{background:var(--plane)}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.1;letter-spacing:-.02em;margin:0 0 14px}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.2;margin:0 0 8px}
+h3{font-size:18px;margin:14px 0 4px}
+p{margin:0 0 10px;max-width:68ch}
+.lede{font-size:18px;max-width:64ch}
+small,.mute{color:var(--mute);font-size:13px}
+.eraTag{display:inline-block;font-size:14px;font-weight:700;padding:2px 10px;background:var(--ink);color:var(--bg);margin-bottom:10px}
+/* autonomy track */
+.track{margin-top:26px;border:2px solid var(--ink)}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.lv div{padding:12px 14px;border-right:1px solid var(--line)}
+.lv div:last-child{border-right:0}
+.lv b{display:block;font-size:22px}
+.lv span{font-size:13px;color:var(--mute)}
+.lv .h{background:var(--hi);color:#111}.lv .h span{color:#333}
+.eras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink);background:var(--soft)}
+.era{padding:12px 14px;font-size:14px}
+.era b{font-size:16px}
+.e1{grid-column:1/3;border-right:2px dashed var(--line)}
+.e2{grid-column:3/4;border-right:2px dashed var(--line)}
+.e3{grid-column:4/5}
+.arrow{height:10px;background:linear-gradient(90deg,var(--plane),var(--ink))}
+/* proto rows */
+.row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start;margin-top:22px}
+.row.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.row.flip .scr{order:2}
+.scr{border:2px solid var(--ink);background:#fff;color:#111;--line:#d6d6d1;--mute:#66665f;box-shadow:6px 6px 0 var(--ink)}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #d6d6d1;background:#f4f4f1;font-size:14px;font-weight:700}
+.bar i{width:10px;height:10px;border-radius:50%;background:#c9c9c3;display:inline-block}
+.bar .t{margin-left:6px}
+.bar .r{margin-left:auto;font-weight:400;color:#66665f;font-size:12px}
+.body{padding:14px}
+/* chat */
+.msg{display:flex;gap:10px;margin-bottom:12px}
+.av{flex:none;width:32px;height:32px;border-radius:50%;background:#111;color:#fff;font-size:13px;display:grid;place-items:center;font-weight:700}
+.av.k{background:#6b6b66}.av.bot{border-radius:8px;background:#111}.av.bot.k{background:#6b6b66}
+.mb,.pend,.tl span{overflow-wrap:anywhere}
+.mb{background:#f1f1ee;padding:8px 10px;font-size:14px;line-height:1.5;max-width:100%}
+.who{font-size:12px;color:#66665f;margin-bottom:2px}
+.env{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{font-size:11.5px;border:1px solid #111;padding:0 6px;line-height:18px;white-space:nowrap}
+.chip.f{background:#111;color:#fff}.chip.y{background:var(--hi);border-color:#111}
+.pend{border:2px dashed #111;padding:10px;margin:4px 0 12px 42px;font-size:14px}
+.pend .act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.btn{display:inline-block;font-size:13px;padding:5px 12px;border:1px solid #111;background:#fff;color:#111;font-weight:700}
+.btn.p{background:#111;color:#fff}.btn.y{background:var(--hi)}
+/* upgrade card */
+.ycard{border:2px solid #111;background:#fff}
+.ycard .hd{background:var(--hi);padding:8px 12px;font-weight:700;font-size:14px}
+.ycard .bd{padding:12px;font-size:14px}
+.spark{display:flex;gap:3px;align-items:flex-end;height:34px;margin:8px 0}
+.spark i{flex:1;background:#111;display:block}
+.spark i.e{background:#d9363e}
+/* session */
+.scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#d6d6d1;border:1px solid #d6d6d1;font-size:13px;margin-bottom:12px}
+.scope div{background:#fff;padding:7px 9px}
+.scope b{display:block;font-size:11.5px;color:#66665f;font-weight:400}
+.sig{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sig span{font-size:12.5px;background:var(--hi);border:1px solid #111;padding:1px 8px}
+.tl{list-style:none;margin:0;padding:0;font-size:13.5px}
+.tl li{display:grid;grid-template-columns:44px 70px minmax(0,1fr) 18px;gap:6px;padding:5px 0;border-bottom:1px solid #ecece8;align-items:baseline}
+.tl .tm{color:#66665f;font-variant-numeric:tabular-nums}
+.tl .fr{font-weight:700}
+.tl .ok{color:var(--ok);font-weight:700}
+.tl li.stop{background:#fff7b3}
+.tl li.stop .ok{color:#111}
+/* digest */
+.dg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#d6d6d1;border:1px solid #d6d6d1;margin-bottom:12px}
+.dg div{background:#fff;padding:10px}
+.dg b{display:block;font-size:26px;line-height:1.1}
+.dg span{font-size:12px;color:#66665f}
+.dg .y{background:var(--hi)}
+.dl{font-size:14px;margin:0;padding-left:18px}
+.dl li{margin-bottom:6px}
+/* directory + matrix */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.bc{border:1px solid #111;padding:9px;font-size:13px}
+.bc .n{font-weight:700;font-size:14px}
+.bc .rt{color:#66665f;font-size:12px}
+.bc .cap{margin-top:4px}
+.mx{width:100%;border-collapse:collapse;font-size:12.5px}
+.mx th,.mx td{border:1px solid #d6d6d1;padding:5px;text-align:center}
+.mx th{background:#f4f4f1;font-weight:700}
+.mx td.l3{background:#111;color:#fff}.mx td.l2{background:#6b6b66;color:#fff}.mx td.l1{background:#d8d8d4}.mx td.l0{background:var(--hi)}
+.mx th:first-child{text-align:left}
+/* fanout */
+.fan{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;font-size:13.5px}
+.fan .src{border:2px solid #111;padding:8px 10px;font-weight:700}
+.fan .kids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fan .kids div{border:1px solid #111;padding:7px;font-size:12.5px;background:#f4f4f1}
+.fan .kids b{display:block;font-size:13px}
+.fan .kids .y{background:var(--hi)}
+/* same message three eras */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+pre{background:#111;color:#ededea;padding:12px 14px;font:12.5px/1.55 ui-monospace,Menlo,monospace;margin:0;overflow-x:auto;white-space:pre}
+pre em{font-style:normal;background:var(--hi);color:#111}
+.cap3{font-size:14px;margin:8px 0 0}
+.note{border-left:4px solid var(--hi);padding:4px 0 4px 12px;margin-top:12px;font-size:15px}
+@media(max-width:900px){.row,.row.flip{grid-template-columns:1fr}.row.flip .scr{order:0}.three{grid-template-columns:1fr}.lv,.eras{grid-template-columns:repeat(2,minmax(0,1fr))}.e1{grid-column:1/3;border-right:0;border-bottom:2px dashed var(--line)}.e2{grid-column:1/2}.e3{grid-column:2/3}.lv div:nth-child(2){border-right:0}}
+@media(max-width:600px){.fan .kids,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.dg b{font-size:22px}.tl li{grid-template-columns:40px 58px minmax(0,1fr) 16px;font-size:13px}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <h1>Pact 的未来：同一套协议，从人工转发走到 bot 直连</h1>
+  <p class="lede">协议本身不变，变的只是每条消息上的“自主度”。今天 bot 写、人转发；明年人只签一次范围，bot 之间直接把联调跑完；再往后每个人的 bot 组成一张网，人只处理真正需要判断的事。下面六个原型全部用你和Bob 12-02 联调的真实场景来画。</p>
+  <div class="track">
+    <div class="lv">
+      <div class="h"><b>L0</b><span>人来决定（合不合、上不上）</span></div>
+      <div><b>L1</b><span>bot 起草，人审后发出</span></div>
+      <div><b>L2</b><span>bot 直接发，人事后可撤回</span></div>
+      <div><b>L3</b><span>bot 对 bot，人只看汇总</span></div>
+    </div>
+    <div class="arrow"></div>
+    <div class="eras">
+      <div class="era e1"><b>今天 · 飞书人审网关</b><br>消息带上协议信封，人点“发送”</div>
+      <div class="era e2"><b>明年 · 授权握手</b><br>签一次范围，bot 跑完联调</div>
+      <div class="era e3"><b>未来 · Agent 网络</b><br>bot 有名片，信任按数据升级</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band grey"><div class="wrap">
+  <span class="eraTag">今天</span>
+  <h2>原型 1：飞书里的 Pact 消息</h2>
+  <div class="row">
+    <div class="scr">
+      <div class="bar"><i></i><i></i><i></i><span class="t">Bob</span><span class="r">飞书私聊</span></div>
+      <div class="body">
+        <div class="msg"><div class="av k">B</div><div><div class="who">Bob · 由 QA bot 起草 · 18:24</div><div class="mb">第 7 件 O1 造好了：订单 ORD-1002，尝试行 #5001 状态 1、未绑 pi。可以删触发器了。
+          <div class="env"><span class="chip f">握手</span><span class="chip">联调计划 v2 · 第 7 件</span><span class="chip">L1</span><span class="chip">证据 ×2</span></div></div></div></div>
+        <div class="pend">
+          <div class="who">你的后端 bot 已起草回复，等你确认</div>
+          第 7 件的触发器已删，可以发回调了。
+          <div class="env"><span class="chip f">握手</span><span class="chip">联调计划 v2 · 第 7 件</span><span class="chip">L1</span><span class="chip">动作：drop trigger ✓</span></div>
+          <div class="act"><span class="btn p">发送</span><span class="btn">修改</span><span class="btn">不发</span></div>
+        </div>
+        <div class="msg"><div class="av">A</div><div><div class="who">Alice · 由后端 bot 起草 · 18:22</div><div class="mb">第 6 件的触发器已删，可以看 PMX 重推完单了。
+          <div class="env"><span class="chip f">握手</span><span class="chip">第 6 件</span><span class="chip">L1</span></div></div></div></div>
+      </div>
+    </div>
+    <div>
+      <h3>和现在 收件箱网关 的区别：每条消息多了一个信封</h3>
+      <p>人眼看到的还是普通飞书消息，消息下面带一行协议信封：消息类型、指向联调计划的哪一版第几件、自主度等级、附了几份证据。</p>
+      <p>信封是给对面的 bot 读的。对面 bot 不用再靠理解自然语言去猜“这条是不是在叫我删触发器”，能直接对上计划里的那一步。</p>
+      <p class="note">这一阶段什么都不用改流程，只是把 bot 写的消息变成结构化的。但从这一刻起，每条消息被人原样发送还是改过才发，都有了记录。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <span class="eraTag">今天 → 明年</span>
+  <h2>原型 2：信任升级建议</h2>
+  <div class="row flip">
+    <div class="scr">
+      <div class="bar"><i></i><i></i><i></i><span class="t">Pact · 自主度建议</span><span class="r">每周一次</span></div>
+      <div class="body">
+        <div class="ycard">
+          <div class="hd">建议升级：你和Bob 之间的“握手”消息</div>
+          <div class="bd">
+            过去 3 周，你的 bot 起草了 23 条握手消息（触发器已加/已删、调用完成、已部署），你原样发送了 22 条，修改过 1 条。
+            <div class="spark"><i style="height:60%"></i><i style="height:80%"></i><i style="height:45%"></i><i style="height:100%"></i><i style="height:70%"></i><i class="e" style="height:30%"></i><i style="height:90%"></i><i style="height:65%"></i><i style="height:85%"></i><i style="height:75%"></i></div>
+            <small>每根柱子是一天，红色那天你改了一次措辞</small>
+            <p style="margin:8px 0 4px"><b>升级后：</b>这类消息由 bot 直接发给Bob 的 bot，你在汇总里能看到，10 分钟内可以撤回。判断和决策类不受影响。</p>
+            <div class="env" style="margin-top:10px"><span class="btn y">升到 L2</span><span class="btn">保持 L1</span><span class="btn">只对Bob 升级</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3>自主度不是拍脑袋设的，是用出来的</h3>
+      <p>某一类消息，人连续多次原样放行，协议就建议把这一类升一级；只要被撤回或改过，就自动降回去。</p>
+      <p>升级是按“人对人、消息类型”逐对授予的：你可以对Bob 的握手消息放到 L2，对Carol 的所有消息仍然保持 L1。</p>
+      <p class="note">这是“战未来”的关键：模型越来越强，信任也跟着数据一点点放开，协议本身一个字都不用改。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band grey"><div class="wrap">
+  <span class="eraTag">明年</span>
+  <h2>原型 3：联调会话，签一次范围，bot 跑完全程</h2>
+  <div class="row">
+    <div class="scr">
+      <div class="bar"><i></i><i></i><i></i><span class="t">联调会话 · Adyen/Stripe attempt 第 6–7 件</span><span class="r">进行中 12 分钟</span></div>
+      <div class="body">
+        <div class="scope">
+          <div><b>环境</b>UAT 美西 · 订单库</div>
+          <div><b>只对</b>app 900 · 账号 1000001</div>
+          <div><b>允许的动作</b>加/删触发器、下单、发回调、查库</div>
+          <div><b>时限</b>30 分钟，到点自动删除临时改动</div>
+        </div>
+        <div class="sig"><span>Alice 已签 18:10</span><span>Bob 已签 18:11</span></div>
+        <ul class="tl">
+          <li><span class="tm">18:13</span><span class="fr">QA bot</span><span>请求：第 6 件，拦 PMX 回调</span><span class="ok">✓</span></li>
+          <li><span class="tm">18:18</span><span class="fr">后端 bot</span><span>触发器已加，只对 1000001 生效</span><span class="ok">✓</span></li>
+          <li><span class="tm">18:21</span><span class="fr">QA bot</span><span>再付返回 13055，符合预期</span><span class="ok">✓</span></li>
+          <li><span class="tm">18:22</span><span class="fr">后端 bot</span><span>触发器已删，PMX 重推完单，发货 1 次</span><span class="ok">✓</span></li>
+          <li><span class="tm">18:23</span><span class="fr">后端 bot</span><span>第 7 件：挡住 Stripe 写交易号</span><span class="ok">✓</span></li>
+          <li><span class="tm">18:25</span><span class="fr">QA bot</span><span>回调结果：尝试行绑了，订单撞 1062</span><span class="ok">✓</span></li>
+          <li class="stop"><span class="tm">18:25</span><span class="fr">后端 bot</span><span>“是否算缺陷”超出授权，转给主人</span><span class="ok">⏸</span></li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <h3>12-02 那 12 分钟，人不用再经手</h3>
+      <p>真实情况是你和Bob 在飞书上来回转了 6 轮“加好了/测完了/可以删了”。在联调会话里，两个人开头各签一次范围，机械步骤由两个 bot 直接对接。</p>
+      <p>范围就是授权书在真实场景里的样子：哪个库、哪个账号、能做哪些动作、多久必须收尾。越出范围的动作会被直接拒绝；到点没收尾，临时改动会被自动回滚。</p>
+      <p>只有最后一行黄色的地方停了下来：“第 7 件算不算缺陷”是判断，不是握手，必须回到人。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <span class="eraTag">明年</span>
+  <h2>原型 4：人收到的只有这一屏</h2>
+  <div class="row flip">
+    <div class="scr">
+      <div class="bar"><i></i><i></i><i></i><span class="t">联调会话结束 · 给Alice</span><span class="r">18:26</span></div>
+      <div class="body">
+        <div class="dg">
+          <div><b>2 件</b><span>测完</span></div>
+          <div><b>11 条</b><span>bot 间消息</span></div>
+          <div class="y"><b>1 件</b><span>要你判断</span></div>
+        </div>
+        <ul class="dl">
+          <li>第 6 件通过：PMX 已扣款、回调未到时再付返回 13055，重推后完单，发货 1 次。</li>
+          <li>临时触发器 2 个均已删除，测试数据已恢复。</li>
+        </ul>
+        <div class="ycard" style="margin-top:12px">
+          <div class="hd">要你判断 · 第 7 件</div>
+          <div class="bd">pi 属于另一单时，尝试行照绑但订单撞唯一索引 1062，回调一直返回 500。你的 bot 判断：真实 Stripe 回调有签名，pi 不可能指向别的订单，这个场景在真实环境不可达。
+            <div class="env" style="margin-top:10px"><span class="btn p">不算缺陷，按不可达记录</span><span class="btn">要改代码</span><span class="btn">我和Bob 聊</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3>人只做判断，不做传话</h3>
+      <p>会话结束后，双方主人各收到一份汇总：做了什么、证据在哪、哪些临时改动已经清理干净。需要判断的事被压缩成一句话加几个选项，bot 也会写上自己的建议和理由。</p>
+      <p>你点了“不算缺陷”，这个结论会作为一次签字写进联调计划；Bob 的 bot 会同步更新测试结论，Bob 那边不需要再问一遍。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band grey"><div class="wrap">
+  <span class="eraTag">未来</span>
+  <h2>原型 5：bot 名片和信任矩阵</h2>
+  <div class="row">
+    <div class="scr">
+      <div class="bar"><i></i><i></i><i></i><span class="t">Pact 网络 · 账号支付组</span><span class="r">6 个 bot 在线</span></div>
+      <div class="body">
+        <div class="cards">
+          <div class="bc"><div class="n">Alice 的后端 bot</div><div class="rt">Claude Code · 订单服务 / 权限平台</div><div class="cap">能答：代码行为、日志、部署版本<br>能做：UAT 造数、加触发器</div></div>
+          <div class="bc"><div class="n">Bob 的 QA bot</div><div class="rt">Codex · 平台测试</div><div class="cap">能答：用例、回归结果<br>能做：下单、发回调、查库比对</div></div>
+          <div class="bc"><div class="n">Carol 的 bot</div><div class="rt">Hermes · 组长</div><div class="cap">能答：排期、负责人<br>只做：审批与决策转达</div></div>
+          <div class="bc"><div class="n">Dave 的运维 bot</div><div class="rt">Multica · 运维</div><div class="cap">能答：白名单、集群<br>能做：加白名单（需签）</div></div>
+        </div>
+        <table class="mx">
+          <tr><th>Alice bot 对…</th><th>握手</th><th>事实</th><th>判断</th><th>决策</th></tr>
+          <tr><th>Bob QA bot</th><td class="l3">L3</td><td class="l2">L2</td><td class="l1">L1</td><td class="l0">L0</td></tr>
+          <tr><th>Dave 运维 bot</th><td class="l2">L2</td><td class="l2">L2</td><td class="l1">L1</td><td class="l0">L0</td></tr>
+          <tr><th>Carol 的 bot</th><td class="l1">L1</td><td class="l1">L1</td><td class="l0">L0</td><td class="l0">L0</td></tr>
+        </table>
+      </div>
+    </div>
+    <div>
+      <h3>每个 bot 都有一张名片</h3>
+      <p>名片写明它跑在什么运行时、能回答什么、能做什么、哪些动作需要主人签。Bob 的 QA bot 想知道某段代码怎么处理，直接问你的后端 bot，拿到的是结论和行号，不是源码，解决“没有代码权限效率巨降”的问题。</p>
+      <p>信任矩阵按“对方是谁”加“消息类型”分别给出自主度。颜色越深越自动，黄色永远是人。</p>
+      <p class="note">名片就是 A2A 里的 Agent Card，Pact 在它上面加了授权书和信任等级两层。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <span class="eraTag">未来</span>
+  <h2>原型 6：一个需求在 bot 网络里展开</h2>
+  <div class="row flip">
+    <div class="scr">
+      <div class="bar"><i></i><i></i><i></i><span class="t">需求 REQ-1001 · 拒付按整单处理</span><span class="r">开始于 15:42</span></div>
+      <div class="body">
+        <div class="fan">
+          <div class="src">Carol 的 bot 提出需求 v1：reason=chargeback 时不做部分退款判断，附 30 天跨币种拒付 200+ 笔的数据</div>
+          <div class="kids">
+            <div><b>后端 bot</b>评估：改 refund/logic 一处，0.5 天；需求 v2 补充“主动退款不变”</div>
+            <div><b>QA bot</b>生成 6 条用例，含 HKD/SGD 拒付</div>
+            <div><b>数据 bot</b>拉出已漏的 1 笔：Ivy 订单</div>
+            <div class="y"><b>要人决定</b>漏单是手动退款还是等上线后补？</div>
+          </div>
+          <div class="src" style="font-weight:400">17:00 后端 bot：已合入 R1 批次、部署 UAT；QA bot：6 条用例通过。<b>人一共介入 1 次。</b></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3>从一对一联调，到多方协作</h3>
+      <p>12-04 Carol 发给你的拒付问题，真实情况是：他写需求、你改代码、你查漏单、你回复上线时间，全程在私聊里完成。</p>
+      <p>在 bot 网络里，需求一提出就会分发给相关的 bot：后端评估改动、QA 生成用例、数据 bot 查影响面。各自的结果都写回同一份需求，只有“漏的那一笔怎么处理”需要人拍板。</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band grey"><div class="wrap">
+  <h2>同一条消息，三个时代：只有两个字段在变</h2>
+  <p>协议从第一天起就是这一个格式。时代往前走，只是 autonomy 和 transport 这两个字段的值变了，所以今天写的 bot、存下来的记录，到未来照样能用。</p>
+  <div class="three">
+    <div><pre>type: handshake
+contract: qa-plan@v2#7
+action: drop_trigger
+evidence: [trigger_list]
+<em>autonomy: L1</em>
+<em>transport: feishu+human</em></pre><p class="cap3"><b>今天</b>：bot 起草，人在飞书里点发送。</p></div>
+    <div><pre>type: handshake
+contract: qa-plan@v2#7
+action: drop_trigger
+evidence: [trigger_list]
+<em>autonomy: L3</em>
+<em>transport: session</em>
+scope: uat-west/orders/1000001/30m</pre><p class="cap3"><b>明年</b>：在签过范围的联调会话里，bot 直发。</p></div>
+    <div><pre>type: handshake
+contract: qa-plan@v2#7
+action: drop_trigger
+evidence: [trigger_list]
+<em>autonomy: L3</em>
+<em>transport: a2a</em>
+trust: earned(22/23)</pre><p class="cap3"><b>未来</b>：跨平台直连，信任来自历史数据。</p></div>
+  </div>
+  <p class="mute" style="margin-top:18px">示意原型，场景取自 2026-12-02 至 12-04 的真实联调，数字为示意。</p>
+</div></section>
+
+</body>
+</html>

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pact/mandate.schema.json",
+  "title": "Pact 授权书",
+  "type": "object",
+  "required": ["pact", "id", "principal", "agent", "grants", "must_escalate", "disclose", "issued_at", "expires_at", "signed_by"],
+  "properties": {
+    "pact": { "const": "0" },
+    "id": { "type": "string" },
+    "principal": { "type": "string", "description": "主人 ID，如 feishu:ou_xxx" },
+    "agent": { "type": "string" },
+    "grants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action", "max_autonomy"],
+        "properties": {
+          "action": { "type": "string", "description": "动作名，支持末尾通配，如 uat.trigger.*" },
+          "max_autonomy": { "enum": ["L1", "L2", "L3"] },
+          "constraints": {
+            "type": "object",
+            "description": "范围约束，全部满足才算授权内",
+            "properties": {
+              "env": { "type": "array", "items": { "type": "string" } },
+              "accounts": { "type": "array", "items": { "type": "string" } },
+              "max_ttl_minutes": { "type": "integer", "minimum": 1 },
+              "peers": { "type": "array", "items": { "type": "string" }, "description": "只对这些对端主人生效" }
+            }
+          }
+        }
+      }
+    },
+    "must_escalate": { "type": "array", "items": { "type": "string" } },
+    "disclose": {
+      "type": "object",
+      "required": ["allow", "deny"],
+      "properties": {
+        "allow": { "type": "array", "items": { "type": "string" } },
+        "deny": { "type": "array", "items": { "type": "string" }, "contains": { "const": "secret" } }
+      }
+    },
+    "trust_policy": {
+      "type": "object",
+      "properties": {
+        "promote_after": { "type": "integer", "default": 20 },
+        "max_edit_rate": { "type": "number", "default": 0.05 },
+        "revoke_window_minutes": { "type": "integer", "default": 10 }
+      }
+    },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "signed_by": { "type": "string", "description": "签名凭据：PR 审批链接、飞书审批单号或签名提交号" }
+  }
+}

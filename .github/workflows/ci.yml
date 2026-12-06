@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装校验器与测试依赖
+        run: pip install -e "validator[test]"
+
+      - name: 运行测试
+        run: pytest validator/tests -q
+
+      - name: 校验示例会话
+        run: |
+          pact-validate \
+            --session examples/qa-session/session.json \
+            --mandate examples/qa-session/mandate-alice-backend.json examples/qa-session/mandate-bob-qa.json \
+            --messages examples/qa-session/messages.json \
+            --trust examples/qa-session/trust.json

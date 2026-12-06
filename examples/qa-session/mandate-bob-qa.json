@@ -1,0 +1,20 @@
+{
+  "pact": "0",
+  "id": "mandate-bob-qa-2026q4",
+  "principal": "feishu:ou_bob",
+  "agent": "bot:bob-qa",
+  "grants": [
+    { "action": "uat.order.create", "max_autonomy": "L3", "constraints": { "env": ["uat-west/orders"], "accounts": ["app900/1000001"] } },
+    { "action": "uat.callback.send", "max_autonomy": "L3", "constraints": { "env": ["uat-west/orders"], "accounts": ["app900/1000001"] } },
+    { "action": "uat.db.read", "max_autonomy": "L3", "constraints": { "env": ["uat-west/orders"] } },
+    { "action": "test.result.report", "max_autonomy": "L3" }
+  ],
+  "must_escalate": ["defect.verdict", "test.waive", "release.signoff"],
+  "disclose": {
+    "allow": ["order_id", "error_log", "test_result", "req_resp_sample"],
+    "deny": ["secret", "private_chat"]
+  },
+  "issued_at": "2026-12-01T00:00:00+08:00",
+  "expires_at": "2027-02-28T23:59:59+08:00",
+  "signed_by": "示例"
+}

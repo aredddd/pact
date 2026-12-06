@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pact/agent-card.schema.json",
+  "title": "Pact Agent 名片（可作为 A2A Agent Card 的 x-pact 扩展）",
+  "type": "object",
+  "required": ["pact", "agent", "principal", "runtime", "can_answer", "can_do", "endpoints"],
+  "properties": {
+    "pact": { "const": "0" },
+    "agent": { "type": "string" },
+    "principal": { "type": "string" },
+    "display_name": { "type": "string" },
+    "runtime": { "type": "string", "description": "如 claude-code、codex、hermes、multica" },
+    "can_answer": { "type": "array", "items": { "type": "string" }, "description": "可回答的问题领域" },
+    "can_do": { "type": "array", "items": { "type": "string" }, "description": "可执行的动作名，以授权书为准" },
+    "endpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["transport", "address"],
+        "properties": {
+          "transport": { "enum": ["feishu+human", "session", "git", "a2a", "http"] },
+          "address": { "type": "string" }
+        }
+      }
+    },
+    "mandate_public": { "type": "string", "description": "授权书公开摘要的位置（不含内部细节）" }
+  }
+}

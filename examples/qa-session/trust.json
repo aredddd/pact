@@ -1,0 +1,8 @@
+{
+  "records": [
+    { "principal": "feishu:ou_alice", "peer": "feishu:ou_bob", "class": "handshake", "level": "L3", "streak": 22, "sent": 23, "edited": 0, "revoked": 0 },
+    { "principal": "feishu:ou_alice", "peer": "feishu:ou_bob", "class": "fact", "level": "L3", "streak": 22, "sent": 23, "edited": 0, "revoked": 0 },
+    { "principal": "feishu:ou_bob", "peer": "feishu:ou_alice", "class": "handshake", "level": "L3", "streak": 22, "sent": 23, "edited": 0, "revoked": 0 },
+    { "principal": "feishu:ou_bob", "peer": "feishu:ou_alice", "class": "fact", "level": "L3", "streak": 22, "sent": 23, "edited": 0, "revoked": 0 }
+  ]
+}

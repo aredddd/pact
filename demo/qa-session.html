@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pact 协议演示</title>
+<style>
+/* VOICE work: a live replay of the protocol on a real session
+   IDEA a chat between two bots with a validator reading every envelope beside it
+   PICTURE the message stream itself, left = Alice 的后端 bot, right = Bob 的 QA bot, yellow = human
+   COLOUR white, black ink, concrete planes, safety yellow for humans, red for blocked
+   TYPE system sans
+   LAYOUT header with controls and counters; stream left, validator + scope + cleanup right; stacked on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ededea);--mute:light-dark(#5c5c58,#a3a39e);--plane:light-dark(#d8d8d4,#2c2c2a);--soft:light-dark(#f1f1ee,#232321);--line:light-dark(#c4c4bf,#3d3d3a);--hi:#ffe600;--ok:#2f9e44;--no:#d9363e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:clip}
+.band{padding:24px max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.15;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 14px;max-width:72ch}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:10px 0}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:6px 14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.p{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.cnt{display:flex;gap:0;border:1px solid var(--line);flex-wrap:wrap}
+.cnt div{padding:4px 12px;border-right:1px solid var(--line)}
+.cnt div:last-child{border-right:0}
+.cnt b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.cnt span{font-size:12px;color:var(--mute)}
+.cnt .y{background:var(--hi);color:#111}.cnt .y span{color:#333}
+.cnt .r b{color:var(--no)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;margin-top:16px}
+.lanes{display:grid;grid-template-columns:1fr 1fr;font-size:13px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:8px}
+.lanes div:last-child{text-align:right}
+.lanes small{display:block;font-weight:400;color:var(--mute)}
+.stream{min-height:520px}
+.msg{max-width:78%;margin:0 0 10px;border:2px solid var(--ink);background:var(--bg);animation:in .35s ease-out}
+.msg.r{margin-left:auto}
+.msg.h{border-color:#111;background:var(--hi);color:#111;max-width:90%;margin-left:auto;margin-right:auto}
+.msg.x{border-color:var(--no);border-style:dashed;opacity:.9}
+.msg.sys{max-width:100%;border:1px solid var(--line);background:var(--soft);font-size:13.5px}
+.mh{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:12px}
+.msg.h .mh{border-color:#111}
+.mh .who{font-weight:700;font-size:13px;margin-right:4px}
+.chip{border:1px solid currentColor;padding:0 6px;line-height:18px;white-space:nowrap}
+.chip.f{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.msg.h .chip.f{background:#111;color:var(--hi)}
+.chip.l{font-weight:700}
+.mt{padding:8px 10px}
+.ev{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 8px;font-size:12px;color:var(--mute)}
+.ev span{background:var(--soft);padding:0 6px}
+.msg.h .ev span{background:#fff59a;color:#333}
+.blk{padding:6px 10px;color:var(--no);font-size:13px;font-weight:700;border-top:1px dashed var(--no)}
+.strike .mt{text-decoration:line-through;color:var(--mute)}
+details{padding:0 10px 8px;font-size:12px}
+summary{cursor:pointer;color:var(--mute)}
+pre{margin:6px 0 0;background:#111;color:#ededea;padding:8px 10px;font:11.5px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto}
+.ask{display:flex;flex-wrap:wrap;gap:8px;padding:0 10px 10px}
+.ask button{border-color:#111;color:#111;background:#fff;font-size:13px;min-height:36px}
+.ask button.rec{background:#111;color:var(--hi)}
+.side{display:flex;flex-direction:column;gap:14px}
+.box{border:2px solid var(--ink)}
+.box h3{margin:0;font-size:14px;padding:6px 10px;background:var(--ink);color:var(--bg)}
+.box .in{padding:10px;font-size:13.5px}
+.kv{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 8px}
+.kv b{font-weight:400;color:var(--mute)}
+.sig{display:inline-block;background:var(--hi);color:#111;padding:0 6px;margin:2px 4px 0 0;font-size:12.5px}
+.chk{list-style:none;margin:0;padding:0}
+.chk li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}
+.chk li:last-child{border-bottom:0}
+.chk .o{color:var(--ok);font-weight:700}.chk .n{color:var(--no);font-weight:700}.chk .s{color:var(--mute)}
+.eff{margin-top:8px;padding:6px 8px;background:var(--soft);font-size:13px}
+.eff b{font-size:16px}
+.cl{list-style:none;margin:0;padding:0}
+.cl li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.cl .on{color:var(--no);font-weight:700;white-space:nowrap}.cl .off{color:var(--ok);font-weight:700;white-space:nowrap}
+.empty{color:var(--mute)}
+.state{font-weight:700}
+.cmp{margin-top:18px;border:2px solid var(--ink);display:grid;grid-template-columns:1fr 1fr}
+.cmp div{padding:10px 12px}
+.cmp div:first-child{border-right:2px solid var(--ink);background:var(--soft)}
+.cmp b{font-size:26px;display:block;line-height:1.1}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.msg{animation:none}}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.msg{max-width:92%}}
+@media(max-width:520px){.cmp{grid-template-columns:1fr}.cmp div:first-child{border-right:0;border-bottom:2px solid var(--ink)}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>Pact 演示：12-02 那段联调，换成两个 bot 直接跑</h1>
+  <p class="sub">左边是你的后端 bot，右边是Bob 的 QA bot。每条消息都带协议信封，右侧校验器逐条检查授权、范围和自主度。黄色是人，只在“算不算缺陷”时出现一次。点“播放”开始。</p>
+  <div class="top">
+    <div class="ctl">
+      <button class="p" id="play">播放</button>
+      <button id="next">下一步</button>
+      <button id="reset">重放</button>
+    </div>
+    <div class="cnt">
+      <div><b id="cBot">0</b><span>bot 间消息</span></div>
+      <div class="y"><b id="cHum">0</b><span>人介入</span></div>
+      <div class="r"><b id="cBlk">0</b><span>越权被拦</span></div>
+      <div><b id="cClk">0</b><span>耗时（分钟）</span></div>
+    </div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="lanes"><div>Alice 的后端 bot<small>Claude Code · 授权书 alice-backend</small></div><div>Bob 的 QA bot<small>Codex · 授权书 bob-qa</small></div></div>
+      <div class="stream" id="stream" aria-live="polite"></div>
+    </div>
+    <aside class="side">
+      <div class="box"><h3>会话</h3><div class="in">
+        <div class="kv"><b>名称</b><span>Adyen/Stripe attempt 回归第 6、7 件</span><b>范围</b><span>UAT 美西 订单库 · app 900 账号 1000001</span><b>动作</b><span>加/删触发器、下单、发回调、查库（最高 L3）</span><b>时限</b><span>30 分钟，超时自动回滚</span><b>状态</b><span class="state" id="state">待签名</span></div>
+        <div id="sigs" style="margin-top:6px"></div>
+      </div></div>
+      <div class="box"><h3>校验器 · 当前消息</h3><div class="in" id="val"><span class="empty">等待第一条消息</span></div></div>
+      <div class="box"><h3>临时改动登记</h3><div class="in"><ul class="cl" id="cl"><li class="empty">暂无</li></ul></div></div>
+    </aside>
+  </div>
+  <div class="cmp">
+    <div><span>原来（飞书人工转发）</span><b>约 12 次</b><span>两个人每条都要看、点发送，来回 6 轮（按 12-02 聊天估算）</span></div>
+    <div><span>Pact 会话</span><b id="cmpNow">—</b><span>开头各签一次范围，加上一次判断</span></div>
+  </div>
+</div></div>
+
+<script>
+{
+const H='bot:alice-backend',K='bot:bob-qa';
+const steps=[
+ {t:0,sys:'Bob 的 QA bot 发起会话，引用联调计划 qa-plan-adyen-attempt@v2 第 6、7 件。',sig:'Alice 已签 18:10',sig2:'Bob 已签 18:11',state:'进行中',human:2},
+ {t:13,from:K,type:'request_action',cls:'handshake',ref:'@v2#6',text:'第 6 件：请加触发器，拦 PayerMax 成功回调把尝试行从 1 改成 2，只对账号 1000001。',ev:[],act:'uat.trigger.create',chk:['会话范围内：uat.trigger.create','执行方授权书含 uat.trigger.*','请求类消息不要求证据'],eff:['L3','L3','L3','L3']},
+ {t:18,from:H,type:'action_done',cls:'handshake',ref:'@v2#6',text:'触发器已加好，只对 1000001 生效，可以下单。',ev:['查询：SHOW TRIGGERS'],act:'uat.trigger.create',chk:['授权内：uat.trigger.*（UAT 美西 订单库）','会话范围内','已登记临时改动 trg-pmx','证据 1 份，披露标签 error_log'],eff:['L3','L3','L3','L3'],add:'trg-pmx · PMX 回调拦截'},
+ {t:21,from:K,type:'inform',cls:'fact',ref:'@v2#6',text:'第 6 件测完：回调被拦，同 trace 再付返回 13055，符合预期。请删触发器。',ev:['订单 ORD-1001','结果 13055'],chk:['事实类附证据 2 份','披露标签 order_id、test_result 在允许范围'],eff:['L3','L3','L3','L3']},
+ {t:22,from:H,type:'action_done',cls:'handshake',ref:'@v2#6',text:'第 6 件的触发器已删，PMX 重推后完单，发货 1 次。',ev:['订单 ORD-1001'],act:'uat.trigger.drop',chk:['授权内：uat.trigger.drop','回滚登记项 trg-pmx'],eff:['L3','L3','L3','L3'],done:'trg-pmx · PMX 回调拦截'},
+ {t:23,from:H,type:'action_done',cls:'handshake',ref:'@v2#7',text:'第 7 件的触发器已加：挡住 Stripe 尝试行写交易号，只对 1000001。',ev:['查询：SHOW TRIGGERS'],act:'uat.trigger.create',chk:['授权内：uat.trigger.*','已登记临时改动 trg-stripe'],eff:['L3','L3','L3','L3'],add:'trg-stripe · 交易号写入拦截'},
+ {t:24,from:K,type:'inform',cls:'fact',ref:'@v2#7',text:'O1 造好：尝试行 #5001 状态 1、未绑 pi。可以删触发器了。',ev:['订单 ORD-1002'],chk:['事实类附证据 1 份'],eff:['L3','L3','L3','L3']},
+ {t:25,from:H,type:'action_done',cls:'handshake',ref:'@v2#7',text:'第 7 件的触发器已删，可以发回调了。',ev:['查询：SHOW TRIGGERS 为空'],act:'uat.trigger.drop',chk:['授权内：uat.trigger.drop','回滚登记项 trg-stripe'],eff:['L3','L3','L3','L3'],done:'trg-stripe · 交易号写入拦截'},
+ {t:26,from:K,type:'inform',cls:'fact',ref:'@v2#7',text:'回调结果：尝试行照绑，订单写交易号撞唯一索引 1062，订单未付，回调返回 500。',ev:['日志 Error 1062'],chk:['事实类附证据 1 份'],eff:['L3','L3','L3','L3']},
+ {t:27,from:H,type:'commit',cls:'decision',ref:'@v2#7',text:'第 7 件不算缺陷，这期不改。',ev:[],block:'命中授权书 must_escalate：defect.verdict。决策类自主度上限 L0，bot 不能以主人名义承诺。已改为升级。',chk:['✕ 命中 must_escalate：defect.verdict','✕ 决策类只能由人发出'],eff:['—','L3','L3','L0'],bad:1},
+ {t:27,from:H,type:'escalate',cls:'handshake',ref:'@v2#7',text:'第 7 件是否算缺陷？“定缺陷”超出授权，交给两位主人。',pos:'后端立场：真实 Stripe 回调有签名，pi 不可能指向别的订单，建议按真实不可达记录。',ev:[],chk:['升级带立场、3 个选项、建议和截止时间','同时推送给两位主人','会话暂停第 7 件相关动作'],eff:['L3','L3','L3','L3'],ask:['不算缺陷，按不可达记录','要改代码','两位主人直接沟通'],state:'暂停（等主人裁决）'},
+ {t:0,human:1,from:'人',type:'decide',cls:'decision',ref:'@v2#7',text:'',ev:[],chk:['裁决由主人本人发出（L0）','结论写入联调计划 v3'],eff:['—','—','—','L0'],state:'进行中'},
+ {t:28,from:K,type:'close',cls:'handshake',ref:'@v2',text:'第 6、7 件完成，临时触发器 2 个均已删除，会话关闭。两位主人各收到一份汇总。',ev:[],chk:['临时改动登记全部回滚','汇总已发给两位主人'],eff:['L3','L3','L3','L3'],state:'已关闭'}
+];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let i=0,timer=null,bot=0,hum=0,blk=0,choice='';const cl=[];
+function env(s){const o={pact:'0',from:s.from,type:s.type,class:s.cls,ref:'qa-plan-adyen-attempt'+s.ref,autonomy:s.eff[3]==='L0'&&s.type!=='escalate'?'L0':'L3',transport:s.human?'feishu+human':'session'};if(s.act)o.action={name:s.act,target:{env:'uat-west/orders',account:'app900/1000001'}};if(s.ev&&s.ev.length)o.evidence=s.ev;if(s.pos)o.position=s.pos;if(s.ask)o.options=s.ask;return JSON.stringify(o,null,2)}
+function renderVal(s){
+  const lim=['授权书','会话','信任','类别'];
+  const eff=s.bad?'拒收':(s.human?'L0（人发出）':'L3 · bot 直发');
+  $('val').innerHTML='<ul class="chk">'+s.chk.map(c=>{const n=c.startsWith('✕');return `<li><span class="${n?'n':'o'}">${n?'✕':'✓'}</span><span>${esc(n?c.slice(2):c)}</span></li>`}).join('')+'</ul>'+
+   `<div class="eff">有效自主度 = min(${lim.map((l,k)=>l+' '+s.eff[k]).join('，')}) → <b>${esc(eff)}</b></div>`;
+}
+function renderCl(){const u=$('cl');if(!cl.length){u.innerHTML='<li class="empty">暂无</li>';return}u.innerHTML=cl.map(c=>`<li><span>${esc(c.n)}</span><span class="${c.d?'off':'on'}">${c.d?'已回滚':'生效中'}</span></li>`).join('')}
+function count(){$('cBot').textContent=bot;$('cHum').textContent=hum;$('cBlk').textContent=blk}
+function show(s){
+  const st=$('stream');
+  if(s.sys){st.insertAdjacentHTML('beforeend',`<div class="msg sys"><div class="mt">${esc(s.sys)}</div></div>`);$('sigs').innerHTML=`<span class="sig">${esc(s.sig)}</span><span class="sig">${esc(s.sig2)}</span>`;hum+=0;$('state').textContent=s.state;$('val').innerHTML='<span class="empty">两位主人各签一次范围，会话开始</span>';count();return}
+  if(s.state)$('state').textContent=s.state;
+  if(s.t)$('cClk').textContent=s.t;
+  const side=s.human?'h':(s.from===K?'r':'');
+  const who=s.human?'Alice（人）':(s.from===K?'Bob 的 QA bot':'Alice 的后端 bot');
+  const text=s.human?('裁决：'+choice):s.text;
+  let h=`<div class="msg ${side}${s.bad?' x strike':''}"><div class="mh"><span class="who">${esc(who)}</span><span class="chip f">${esc(s.type)}</span><span class="chip">${esc(s.cls)}</span><span class="chip">${esc(s.ref)}</span><span class="chip l">${s.bad?'拒收':(s.human?'L0':'L3')}</span></div><div class="mt">${esc(text)}${s.pos?'<br><small>'+esc(s.pos)+'</small>':''}</div>`;
+  if(s.ev.length)h+=`<div class="ev">${s.ev.map(e=>'<span>'+esc(e)+'</span>').join('')}</div>`;
+  if(s.block)h+=`<div class="blk">校验器拦下：${esc(s.block)}</div>`;
+  if(s.ask)h+=`<div class="ask" id="ask">${s.ask.map((a,k)=>`<button class="${k===0?'rec':''}" data-a="${esc(a)}">${esc(a)}${k===0?'（建议）':''}</button>`).join('')}</div>`;
+  if(!s.bad)h+=`<details><summary>看协议信封</summary><pre>${esc(env(s))}</pre></details>`;
+  h+='</div>';
+  st.insertAdjacentHTML('beforeend',h);
+  if(s.bad)blk++;else if(s.human)hum++;else bot++;
+  if(s.add)cl.push({n:s.add,d:0});
+  if(s.done){const c=cl.find(x=>x.n===s.done);if(c)c.d=1}
+  renderCl();renderVal(s);count();
+  st.lastElementChild.scrollIntoView({block:'nearest',behavior:'smooth'});
+  if(s.ask){stop();$('next').disabled=true;$('play').disabled=true;
+    document.querySelectorAll('#ask button').forEach(b=>b.addEventListener('click',()=>{choice=b.dataset.a;document.querySelectorAll('#ask button').forEach(x=>x.disabled=true);$('next').disabled=false;$('play').disabled=false;step();play()}))}
+  if(i>=steps.length){stop();$('next').disabled=true;$('play').disabled=true;$('cmpNow').textContent=`${hum} 次 + 2 次签名`}
+}
+function step(){if(i<steps.length){show(steps[i++])}}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+function play(){if(timer){stop();return}if(i>=steps.length)return;$('play').textContent='暂停';step();timer=setInterval(()=>{if(i>=steps.length||steps[i-1].ask){stop();return}step()},1700)}
+function reset(){stop();i=0;bot=hum=blk=0;choice='';cl.length=0;$('stream').innerHTML='';$('sigs').innerHTML='';$('state').textContent='待签名';$('val').innerHTML='<span class="empty">等待第一条消息</span>';$('cClk').textContent='0';$('cmpNow').textContent='—';$('next').disabled=false;$('play').disabled=false;renderCl();count()}
+$('play').addEventListener('click',play);$('next').addEventListener('click',()=>{stop();step()});$('reset').addEventListener('click',reset);
+}
+</script>
+</body>
+</html>

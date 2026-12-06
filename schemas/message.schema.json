@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pact/message.schema.json",
+  "title": "Pact 消息",
+  "type": "object",
+  "required": ["pact", "id", "session", "from", "to", "on_behalf_of", "type", "class", "ref", "text", "autonomy", "transport", "created_at"],
+  "properties": {
+    "pact": { "const": "0" },
+    "id": { "type": "string", "description": "全局唯一，建议 ULID" },
+    "session": { "type": ["string", "null"] },
+    "from": { "type": "string", "description": "发送方 Agent ID" },
+    "to": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+    "on_behalf_of": { "type": "string", "description": "发送方主人 ID" },
+    "type": { "enum": ["propose", "ask", "answer", "request_action", "action_done", "inform", "object", "accept", "commit", "escalate", "decide", "revoke", "close"] },
+    "class": { "enum": ["handshake", "fact", "judgment", "decision"] },
+    "ref": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*@v[0-9]+(#[A-Za-z0-9._-]+)?$" },
+    "text": { "type": "string", "description": "给人看的内容" },
+    "autonomy": { "enum": ["L0", "L1", "L2", "L3"] },
+    "transport": { "enum": ["feishu+human", "session", "git", "a2a", "http"] },
+    "created_at": { "type": "string", "format": "date-time" },
+    "action": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "description": "如 uat.trigger.create" },
+        "target": { "type": "object", "description": "环境、库、账号等" },
+        "params": { "type": "object" }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "label"],
+        "properties": {
+          "kind": { "enum": ["order_id", "log", "commit", "query", "file", "url", "test_result", "none"] },
+          "label": { "type": "string", "description": "披露标签" },
+          "value": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "in_reply_to": { "type": "string" },
+    "supersedes": { "type": "string" },
+    "position": { "type": "string", "description": "本方主人的利益或约束" },
+    "reason": { "type": "string", "description": "accept/object 的理由，object 可填 out_of_scope" },
+    "options": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": { "type": "object", "required": ["label"], "properties": { "label": { "type": "string" }, "recommended": { "type": "boolean" } } }
+    },
+    "deadline": { "type": "string", "format": "date-time" },
+    "disclosure": { "type": "array", "items": { "type": "string" } },
+    "signature": { "type": "string" }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "escalate" } } }, "then": { "required": ["options", "position"] } },
+    { "if": { "properties": { "type": { "enum": ["accept", "object", "propose"] } } }, "then": { "required": ["position"] } },
+    { "if": { "properties": { "type": { "enum": ["accept", "object"] } } }, "then": { "required": ["reason"] } },
+    { "if": { "properties": { "type": { "enum": ["answer", "inform", "action_done"] } } }, "then": { "required": ["evidence"] } },
+    { "if": { "properties": { "type": { "enum": ["request_action", "action_done"] } } }, "then": { "required": ["action"] } },
+    { "if": { "properties": { "class": { "const": "decision" } } }, "then": { "properties": { "autonomy": { "const": "L0" } } } },
+    { "if": { "properties": { "class": { "const": "judgment" } } }, "then": { "properties": { "autonomy": { "enum": ["L0", "L1"] } } } },
+    { "if": { "properties": { "session": { "type": "null" } } }, "then": { "properties": { "autonomy": { "enum": ["L0", "L1"] } } } }
+  ]
+}

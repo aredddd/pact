@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pact/session.schema.json",
+  "title": "Pact 协作会话",
+  "type": "object",
+  "required": ["pact", "id", "title", "participants", "contracts", "scope", "state", "created_by", "created_at"],
+  "properties": {
+    "pact": { "const": "0" },
+    "id": { "type": "string" },
+    "title": { "type": "string" },
+    "participants": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["agent", "principal", "mandate"],
+        "properties": {
+          "agent": { "type": "string" },
+          "principal": { "type": "string" },
+          "mandate": { "type": "string", "description": "授权书 ID" }
+        }
+      }
+    },
+    "contracts": { "type": "array", "items": { "type": "string" }, "description": "契约引用列表" },
+    "scope": {
+      "type": "object",
+      "required": ["env", "actions", "ttl_minutes"],
+      "properties": {
+        "env": { "type": "array", "items": { "type": "string" } },
+        "accounts": { "type": "array", "items": { "type": "string" } },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["action", "max_autonomy"],
+            "properties": {
+              "action": { "type": "string" },
+              "max_autonomy": { "enum": ["L1", "L2", "L3"] }
+            }
+          }
+        },
+        "ttl_minutes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "signatures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["principal", "at", "proof"],
+        "properties": {
+          "principal": { "type": "string" },
+          "at": { "type": "string", "format": "date-time" },
+          "proof": { "type": "string" }
+        }
+      }
+    },
+    "cleanup": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "owner", "kind", "undo"],
+        "properties": {
+          "id": { "type": "string" },
+          "owner": { "type": "string", "description": "负责回滚的 Agent" },
+          "kind": { "type": "string" },
+          "undo": { "type": "string", "description": "回滚动作名" },
+          "done": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    "state": { "enum": ["proposed", "running", "paused", "closing", "closed", "cancelled"] },
+    "created_by": { "type": "string" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" }
+  }
+}

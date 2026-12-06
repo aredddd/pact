@@ -1,0 +1,22 @@
+{
+  "pact": "0",
+  "id": "mandate-alice-backend-2026q4",
+  "principal": "feishu:ou_alice",
+  "agent": "bot:alice-backend",
+  "grants": [
+    { "action": "uat.trigger.*", "max_autonomy": "L3", "constraints": { "env": ["uat-west/orders", "uat-east/orders"], "max_ttl_minutes": 60 } },
+    { "action": "uat.db.read", "max_autonomy": "L3", "constraints": { "env": ["uat-west/orders", "uat-east/orders"] } },
+    { "action": "code.answer", "max_autonomy": "L2" },
+    { "action": "test.unit.add", "max_autonomy": "L2" },
+    { "action": "deploy.uat.inform", "max_autonomy": "L2" }
+  ],
+  "must_escalate": ["defect.verdict", "scope.change", "schedule.change", "merge", "release", "prod.*"],
+  "disclose": {
+    "allow": ["api_schema", "req_resp_sample", "error_log", "order_id", "commit", "code_conclusion"],
+    "deny": ["secret", "source_code", "db_dump", "private_chat"]
+  },
+  "trust_policy": { "promote_after": 20, "max_edit_rate": 0.05, "revoke_window_minutes": 10 },
+  "issued_at": "2026-12-01T00:00:00+08:00",
+  "expires_at": "2027-02-28T23:59:59+08:00",
+  "signed_by": "示例"
+}
