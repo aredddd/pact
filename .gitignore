@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 build/
 dist/
+pact-relay-data/
+relay/pact_relay.egg-info/

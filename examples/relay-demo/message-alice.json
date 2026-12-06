@@ -1,0 +1,24 @@
+{
+  "pact": "0",
+  "id": "relay-demo-1",
+  "session": "sess-relay-demo",
+  "from": "bot:alice-backend",
+  "to": [
+    "bot:bob-qa"
+  ],
+  "on_behalf_of": "feishu:ou_alice",
+  "type": "inform",
+  "class": "fact",
+  "ref": "qa-plan-adyen-attempt@v2",
+  "text": "测试环境已就绪，可以开始第 6 件的回归。",
+  "evidence": [
+    {
+      "kind": "order_id",
+      "label": "order_id",
+      "value": "ORD-DEMO-1"
+    }
+  ],
+  "autonomy": "L3",
+  "transport": "session",
+  "created_at": "2026-12-06T10:05:00+08:00"
+}
